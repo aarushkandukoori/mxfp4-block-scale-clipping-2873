@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipping Versus Rounding in Power of Two Block Scales</title>
+<style>
+body{font:17px/1.55 Georgia,serif;max-width:760px;margin:2.2rem auto;padding:0 1rem;color:#111}
+h1{font-size:1.7rem;margin-bottom:.2rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ccc}
+table{border-collapse:collapse}td{border:1px solid #bbb;padding:.25rem .6rem;font:15px ui-monospace,Menlo,monospace}
+img,video{max-width:100%;height:auto}.note{background:#f4f4f4;padding:.7rem 1rem;border-left:4px solid #999}
+a{color:#0b4f9c}footer{margin-top:2.5rem;color:#555;font-size:.9rem}
+</style></head><body>
+<h1>Clipping Versus Rounding in Power of Two Block Scales</h1>
+<p>A toy MXFP4-style quantizer on synthetic blocks that sweeps where the block max lands on the 4-bit grid, showing how clipping error and rounding error trade off for different block distributions, with and without a block Hadamard rotation.</p>
+<p class="note">A small toy illustration on synthetic data. Inspired by Frumkin et al., MXFP4 for LLM Inference: Complementary Post-Training Quantization Techniques and Their Interactions (arXiv:2611.32873).
+It is not a reproduction of that paper and does not use its data or results.</p>
+<h2>What the demo does</h2><p>The script generates synthetic blocks of 32 values (Gaussian, Laplace, Student-t with 3 degrees of freedom, and the same Student-t blocks after a 32-point Hadamard rotation), each block with a random overall gain. It quantizes them with an MXFP4-style quantizer (E2M1 elements, power-of-two shared scale) and sweeps one parameter, theta, that sets the range (theta/2, theta] where each block max lands. Theta up to 6 never clips. Theta near 8 matches the common floor-based exponent rule. It reports normalized error per variant, the theta with lowest error, the gap to the floor rule, and a split of the error into clipping and rounding parts for the heavy-tailed case. It is a toy on synthetic data only.</p>
+<h2>What it showed (synthetic data, one toy setup)</h2>
+<table><tr><td>Best theta, Gaussian blocks</td><td>7.2</td></tr><tr><td>Best theta, Laplace blocks</td><td>7.3</td></tr><tr><td>Best theta, Student-t (3 dof) blocks</td><td>7.3</td></tr><tr><td>Best theta, Student-t after Hadamard rotation</td><td>7.2</td></tr><tr><td>Values per block</td><td>32</td></tr><tr><td>Floor rule minus best error, Gaussian (dB)</td><td>0.323</td></tr><tr><td>Floor rule minus best error, Laplace (dB)</td><td>0.225</td></tr><tr><td>Floor rule minus best error, Student-t (dB)</td><td>0.165</td></tr><tr><td>Floor rule minus best error, rotated Student-t (dB)</td><td>0.244</td></tr><tr><td>Number of synthetic blocks</td><td>4096</td></tr><tr><td>Error drop from rotation, Student-t (dB)</td><td>2.118</td></tr><tr><td>Clipping share of Student-t error at best theta</td><td>0.0776</td></tr></table>
+<ul><li>In this toy run on 4096 synthetic blocks of 32 values, the lowest error for every variant came at a theta of 7.2 or 7.3. That is a little below the value near 8 that matches the common floor-based exponent rule.</li><li>The best theta in the sweep had lower error than the floor rule in every variant. The gap was 0.323 dB for Gaussian blocks, 0.225 dB for Laplace, 0.165 dB for Student-t with 3 degrees of freedom, and 0.244 dB for the rotated Student-t blocks.</li><li>Setting theta to 6, so that nothing ever clips, was slightly worse than the floor rule here. For the Student-t blocks the error was -16.29 dB at theta 6 against -16.90 dB with the floor rule.</li><li>Applying a 32-point Hadamard rotation to the Student-t blocks lowered the best error by 2.118 dB, from -17.06 dB to -19.18 dB.</li><li>At its best theta, clipping made up a share of 0.0776 of the Student-t error. Rounding made up the rest.</li></ul>
+<p><img src="figure.png" alt="Figure from the demo run (synthetic data)"></p>
+
+<h2>Limits</h2><ul><li>This is a toy illustration on synthetic data that the script generates. It does not use any real model weights or activations, and it is not the paper&#x27;s data.</li><li>It is a single small run with one setup (block size 32, 4096 blocks). No repeated seeds and no error bars were reported, so small gaps like 0.165 dB may not be stable.</li><li>It only illustrates the idea of trading clipping against rounding. It is not a test of the paper&#x27;s method and it is not compared with any published result.</li></ul>
+<h2>A small project we could try</h2>
+<p><strong>Where Should the Block Max Land in Real MXFP4 Tensors</strong>. In real LLM weights and activations, how does the lowest-error landing point for the block max under a power-of-two block scale vary across layers and tensor types, and does block Hadamard rotation shift it?</p>
+<ol><li>Week 1: dump weight and activation blocks from a small open model and record block max and in-block statistics per layer.</li><li>Week 2: run the toy scale-ceiling sweep per layer and tensor type, with and without 32-point block Hadamard rotation.</li><li>Week 3: check whether per-tensor error changes track layer output error and perplexity on a small evaluation set.</li><li>Week 4: test which simple block statistics (kurtosis, max-to-second-max ratio) predict the best ceiling, then write a short note.</li></ol>
+<p><a href="proposal.pdf">Proposal as a one-page PDF</a></p>
+<h2>Code</h2><p><a href="https://github.com/aarushkandukoori/mxfp4-block-scale-clipping-2873">https://github.com/aarushkandukoori/mxfp4-block-scale-clipping-2873</a> (MIT license). Run it with
+<code>python3 src/run_demo.py</code>.</p>
+<footer>Made by Aarush Kandukoori, Carnegie Mellon University. Contact: akanduko@andrew.cmu.edu</footer>
+</body></html>

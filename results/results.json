@@ -1,0 +1,14 @@
+{
+  "best_theta_gauss": 7.2,
+  "best_theta_laplace": 7.3,
+  "best_theta_t3": 7.3,
+  "best_theta_t3_rot": 7.2,
+  "block_size": 32,
+  "gain_db_gauss": 0.323,
+  "gain_db_laplace": 0.225,
+  "gain_db_t3": 0.165,
+  "gain_db_t3_rot": 0.244,
+  "n_blocks": 4096,
+  "rot_gain_db_t3": 2.118,
+  "t3_clip_share_at_best": 0.0776
+}
